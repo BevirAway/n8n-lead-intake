@@ -9,11 +9,11 @@
       "typeVersion": 1,
       "position": [
         -60,
-        -20
+        -140
       ],
       "parameters": {
         "content": "## 1. Take the lead and clean it\nEverything you may want to change (service area, emergency words, on-call number) is in **Settings**.",
-        "height": 460,
+        "height": 740,
         "width": 660,
         "color": 4
       }
@@ -25,11 +25,11 @@
       "typeVersion": 1,
       "position": [
         620,
-        -20
+        -140
       ],
       "parameters": {
         "content": "## 2. Look for a duplicate\nThe same phone number gets a note on the existing record, not a second lead.",
-        "height": 460,
+        "height": 740,
         "width": 620,
         "color": 5
       }
@@ -41,11 +41,11 @@
       "typeVersion": 1,
       "position": [
         1260,
-        -20
+        -140
       ],
       "parameters": {
         "content": "## 3. Tell the right person\nEmergency: on-call phone. Quote: office. Outside the area: nobody is woken up.",
-        "height": 680,
+        "height": 740,
         "width": 480,
         "color": 6
       }
@@ -57,12 +57,12 @@
       "typeVersion": 1,
       "position": [
         1760,
-        -20
+        -140
       ],
       "parameters": {
         "content": "## 4. Save, confirm, answer\nThree tries. If the CRM is still down, the lead is put aside and the office is told. A text goes out only with consent.",
-        "height": 680,
-        "width": 1180,
+        "height": 740,
+        "width": 1000,
         "color": 3
       }
     },
@@ -258,7 +258,7 @@
       "typeVersion": 4.2,
       "position": [
         1300,
-        60
+        0
       ],
       "parameters": {
         "method": "POST",
@@ -281,7 +281,7 @@
       "typeVersion": 1.1,
       "position": [
         1560,
-        60
+        0
       ],
       "parameters": {
         "respondWith": "json",
@@ -298,7 +298,7 @@
       "typeVersion": 3.2,
       "position": [
         1300,
-        340
+        330
       ],
       "parameters": {
         "rules": {
@@ -366,7 +366,7 @@
       "typeVersion": 4.2,
       "position": [
         1560,
-        220
+        150
       ],
       "parameters": {
         "method": "POST",
@@ -390,7 +390,7 @@
       "typeVersion": 4.2,
       "position": [
         1560,
-        360
+        300
       ],
       "parameters": {
         "method": "POST",
@@ -414,7 +414,7 @@
       "typeVersion": 4.2,
       "position": [
         1820,
-        340
+        410
       ],
       "parameters": {
         "method": "POST",
@@ -447,7 +447,7 @@
       "typeVersion": 2.2,
       "position": [
         2060,
-        240
+        300
       ],
       "parameters": {
         "conditions": {
@@ -481,7 +481,7 @@
       "typeVersion": 4.2,
       "position": [
         2300,
-        160
+        200
       ],
       "parameters": {
         "method": "POST",
@@ -505,7 +505,7 @@
       "typeVersion": 1.1,
       "position": [
         2560,
-        240
+        300
       ],
       "parameters": {
         "respondWith": "json",
@@ -522,7 +522,7 @@
       "typeVersion": 4.2,
       "position": [
         2060,
-        480
+        470
       ],
       "parameters": {
         "method": "POST",
@@ -545,7 +545,7 @@
       "typeVersion": 4.2,
       "position": [
         2300,
-        480
+        470
       ],
       "parameters": {
         "method": "POST",
@@ -569,7 +569,7 @@
       "typeVersion": 1.1,
       "position": [
         2560,
-        480
+        470
       ],
       "parameters": {
         "respondWith": "json",
