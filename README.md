@@ -4,6 +4,10 @@ A demo workflow for a local service company. It takes a lead from a web form, cl
 
 ![Test the workflow](https://github.com/BevirAway/n8n-lead-intake/actions/workflows/test.yml/badge.svg)
 
+A real run: a burst pipe goes to the on-call phone, then to the CRM, and the customer gets a text.
+
+![Run of the workflow](docs/emergency-run.png)
+
 ## What it does with a lead
 
 - Writes the phone in one format, so `(404) 555-0142` and `404.555.0142` are the same person.
