@@ -26,6 +26,12 @@ jobs:
           sleep 5
       - name: Send sample leads
         run: node test/run.mjs
+      - name: Pictures of the runs
+        run: |
+          npm install --no-save playwright && npx playwright install --with-deps chromium
+          node test/shots.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: pictures, path: pictures }
       - name: Logs
         if: failure()
         run: tail -60 n8n.log; curl -s localhost:4010/state
