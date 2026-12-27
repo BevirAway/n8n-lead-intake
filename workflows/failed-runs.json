@@ -1,0 +1,110 @@
+{
+  "id": "failedRunsDemo01",
+  "name": "Failed runs",
+  "nodes": [
+    {
+      "id": "b5cf25b7-1ede-5eac-a9e4-02a8e7aaec64",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -20
+      ],
+      "parameters": {
+        "content": "## When a run crashes\nSends the workflow name, the step that broke and a link to the run.",
+        "height": 360,
+        "width": 700,
+        "color": 3
+      }
+    },
+    {
+      "id": "b11a56ed-93b1-5dc5-aa76-8ff19ddb3089",
+      "name": "A run failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "379836d4-7690-5c0a-bfc2-a57fbc18875a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        180
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd2ef9f2-5caa-5368-bf28-ee2985db6490",
+              "name": "api",
+              "value": "http://localhost:4010",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "62840818-0539-5f31-98c7-a04d2394518e",
+      "name": "Send the alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/alerts",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: 'developer', text: $json.workflow.name + ' stopped at \"' + $json.execution.lastNodeExecuted + '\": ' + $json.execution.error.message, link: $json.execution.url }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "A run failed": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Send the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

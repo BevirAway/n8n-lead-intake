@@ -1,0 +1,800 @@
+{
+  "id": "leadIntakeDemo01",
+  "name": "Lead intake",
+  "nodes": [
+    {
+      "id": "e181f750-baff-5344-9bef-432517b2a929",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -20
+      ],
+      "parameters": {
+        "content": "## 1. Take the lead and clean it\nEverything you may want to change (service area, emergency words, on-call number) is in **Settings**.",
+        "height": 460,
+        "width": 660,
+        "color": 4
+      }
+    },
+    {
+      "id": "781dbecc-1316-53e4-9960-22255ed632b2",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -20
+      ],
+      "parameters": {
+        "content": "## 2. Look for a duplicate\nThe same phone number gets a note on the existing record, not a second lead.",
+        "height": 460,
+        "width": 620,
+        "color": 5
+      }
+    },
+    {
+      "id": "87096356-3c43-5b81-86d6-1d915d4463d8",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        -20
+      ],
+      "parameters": {
+        "content": "## 3. Tell the right person\nEmergency: on-call phone. Quote: office. Outside the area: nobody is woken up.",
+        "height": 680,
+        "width": 480,
+        "color": 6
+      }
+    },
+    {
+      "id": "877ab3ad-59f8-5639-9141-ea838a2e2a0f",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -20
+      ],
+      "parameters": {
+        "content": "## 4. Save, confirm, answer\nThree tries. If the CRM is still down, the lead is put aside and the office is told. A text goes out only with consent.",
+        "height": 680,
+        "width": 1180,
+        "color": 3
+      }
+    },
+    {
+      "id": "b8f26859-f27d-58a0-b73f-901e8f23de9d",
+      "name": "New lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "73be793c-a7fd-5336-9162-17b348790221"
+    },
+    {
+      "id": "379836d4-7690-5c0a-bfc2-a57fbc18875a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2b92f22d-3cba-58d6-b51f-4b0ea5311294",
+              "name": "api",
+              "value": "http://localhost:4010",
+              "type": "string"
+            },
+            {
+              "id": "b9afaa6f-2c68-5824-9c43-230f18ca87db",
+              "name": "service_zips",
+              "value": "300,301,303",
+              "type": "string"
+            },
+            {
+              "id": "5a370bac-321a-5173-8c57-0b4f1c017223",
+              "name": "emergency_words",
+              "value": "burst,flood,no heat,gas smell,sparks,sewage",
+              "type": "string"
+            },
+            {
+              "id": "1d9976fc-20df-5e6d-b44c-159537f439e6",
+              "name": "on_call",
+              "value": "+14045550100",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "0de98ca4-ada5-50c6-9af0-9227eaeb663a",
+      "name": "Clean and check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').item.json;\nconst b = $('New lead').item.json.body || {};\nconst text = v => String(v ?? '').replace(/\\s+/g, ' ').trim();\n\n// US numbers: (404) 555-0142, 404.555.0142 and +1 404 555 0142 are the same person\nconst digits = text(b.phone).replace(/\\D/g, '').replace(/^1(?=\\d{10}$)/, '');\nconst lead = {\n  name: text(b.name),\n  phone: digits.length === 10 ? '+1' + digits : '',\n  email: text(b.email).toLowerCase(),\n  zip: text(b.zip).slice(0, 5),\n  message: text(b.message).slice(0, 1000),\n  consent: b.consent === true || ['yes', 'true', 'on'].includes(text(b.consent).toLowerCase()),\n};\n\nconst errors = [];\nif (!lead.name) errors.push('name is missing');\nif (!lead.phone) errors.push('phone must have 10 digits');\nif (!/^\\d{5}$/.test(lead.zip)) errors.push('zip must have 5 digits');\n\nconst list = v => v.split(',').map(x => x.trim()).filter(Boolean);\nconst inArea = list(s.service_zips).some(z => lead.zip.startsWith(z));\nconst urgent = list(s.emergency_words).some(w => lead.message.toLowerCase().includes(w));\nconst route = !inArea ? 'out_of_area' : urgent ? 'emergency' : 'quote';\n\nreturn { json: { ...lead, route, errors } };"
+      }
+    },
+    {
+      "id": "8e094131-4974-50ea-bee1-42f56d23f926",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cb60fbab-e88c-5a91-844e-d9b55fccd412",
+              "leftValue": "={{ $json.errors.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6a107481-1109-57cb-8a74-2d6fd8d6a190",
+      "name": "Reject with reasons",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        380
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'rejected', errors: $json.errors }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "490d13c1-e3a5-5913-b7de-370bf8355b0c",
+      "name": "Find in CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        860,
+        140
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').item.json.api }}/crm/leads",
+        "options": {
+          "timeout": 8000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $json.phone }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "0e904a2c-4b89-5a9b-8001-2c83bd2891b6",
+      "name": "Already there?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1060,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "477e5dfc-ad31-596a-9403-e1c977058bcd",
+              "leftValue": "={{ $json.leads.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "845a29f6-58d5-53d2-97fa-bdd45cbf1317",
+      "name": "Add a note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/crm/leads/{{ $json.leads[0].id }}/notes",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'Wrote again: ' + $('Clean and check').item.json.message }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "3807e9b9-1a62-5ba4-b626-868c1092141e",
+      "name": "Answer: duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'duplicate', lead_id: $('Already there?').item.json.leads[0].id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "5c30bf27-ca9e-52ca-a91c-8bb1cfdbae8b",
+      "name": "Who should know?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1300,
+        340
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d44726da-5c54-545a-99ad-4c242f261e53",
+                    "leftValue": "={{ $('Clean and check').item.json.route }}",
+                    "rightValue": "emergency",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Emergency"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d44726da-5c54-545a-99ad-4c242f261e53",
+                    "leftValue": "={{ $('Clean and check').item.json.route }}",
+                    "rightValue": "quote",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Out of area"
+        }
+      }
+    },
+    {
+      "id": "93e5042b-da2e-5f72-9181-f9cc8d06d5ce",
+      "name": "Text the on-call phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/sms",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $('Settings').item.json.on_call, text: 'EMERGENCY ' + $('Clean and check').item.json.name + ' ' + $('Clean and check').item.json.phone + ': ' + $('Clean and check').item.json.message }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "45168659-abdd-52c7-a8e8-82b02e055557",
+      "name": "Tell the office",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/alerts",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: 'office', text: 'Quote request: ' + $('Clean and check').item.json.name + ', ' + $('Clean and check').item.json.zip + ': ' + $('Clean and check').item.json.message }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "261a783c-dc1d-5cb4-84b0-58f6936393a1",
+      "name": "Save in CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/crm/leads",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Clean and check').item.json.name, phone: $('Clean and check').item.json.phone, email: $('Clean and check').item.json.email, zip: $('Clean and check').item.json.zip, message: $('Clean and check').item.json.message, route: $('Clean and check').item.json.route }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Clean and check').item.json.phone }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "f2331b77-ca19-52da-bdfc-80e6b0de3d39",
+      "name": "Agreed to texts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2060,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "10101a06-a426-50d0-ba15-59ee2b3f0ca7",
+              "leftValue": "={{ $('Clean and check').item.json.consent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fab4e509-de7f-5e5d-99d4-a3069bf7515d",
+      "name": "Text the customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2300,
+        160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/sms",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $('Clean and check').item.json.phone, text: $('Clean and check').item.json.route === 'out_of_area' ? 'Thanks for writing. We do not cover your ZIP code yet.' : 'Thanks, ' + $('Clean and check').item.json.name + '. We got your request and will call you shortly.' }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e7745b5b-21a4-5560-8e74-420a8a18a8b1",
+      "name": "Answer: saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2560,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'saved', route: $('Clean and check').item.json.route, lead_id: $('Save in CRM').item.json.id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "566f0b83-21c3-5813-b3a2-8f4e9bc20ae7",
+      "name": "Put aside",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2060,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/failed-leads",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Clean and check').item.json) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "747bb70d-9757-561d-9fb7-4035a48afaf7",
+      "name": "Warn the office",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2300,
+        480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.api }}/alerts",
+        "options": {
+          "timeout": 8000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: 'office', text: 'CRM is down. Lead put aside: ' + $('Clean and check').item.json.name + ' ' + $('Clean and check').item.json.phone }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "64099017-e4f0-5c7e-b1b3-44c22e149d76",
+      "name": "Answer: put aside",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2560,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'put_aside', route: $('Clean and check').item.json.route }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New lead": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Clean and check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and check": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Find in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject with reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find in CRM": {
+      "main": [
+        [
+          {
+            "node": "Already there?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already there?": {
+      "main": [
+        [
+          {
+            "node": "Add a note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Who should know?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add a note": {
+      "main": [
+        [
+          {
+            "node": "Answer: duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who should know?": {
+      "main": [
+        [
+          {
+            "node": "Text the on-call phone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell the office",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text the on-call phone": {
+      "main": [
+        [
+          {
+            "node": "Save in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the office": {
+      "main": [
+        [
+          {
+            "node": "Save in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save in CRM": {
+      "main": [
+        [
+          {
+            "node": "Agreed to texts?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Put aside",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agreed to texts?": {
+      "main": [
+        [
+          {
+            "node": "Text the customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer: saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text the customer": {
+      "main": [
+        [
+          {
+            "node": "Answer: saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put aside": {
+      "main": [
+        [
+          {
+            "node": "Warn the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warn the office": {
+      "main": [
+        [
+          {
+            "node": "Answer: put aside",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "failedRunsDemo01",
+    "saveManualExecutions": true
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
